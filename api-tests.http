@@ -1,0 +1,360 @@
+### VS Code REST Client - Day 6 API Tests
+### Install "REST Client" extension by Huachao Mao
+
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+#############################
+# Task 1: Email Uniqueness
+#############################
+
+### Create User 1
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "age": 30
+}
+
+### Try Duplicate Email (Different Case) - Should Fail with 409
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Jane Doe",
+  "email": "JOHN@EXAMPLE.COM",
+  "age": 25
+}
+
+#############################
+# Task 2: Query Operators v2
+#############################
+
+### Create Test Users
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Alice",
+  "email": "alice@test.com",
+  "age": 20
+}
+
+###
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Bob",
+  "email": "bob@test.com",
+  "age": 25,
+  "phone": "123-456-7890"
+}
+
+###
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Charlie",
+  "email": "charlie@test.com",
+  "age": 30
+}
+
+###
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Sara",
+  "email": "sara@test.com",
+  "age": 35
+}
+
+### Query with $in operator
+GET {{baseUrl}}/users?ageIn=20,30
+
+### Query with $nin operator
+GET {{baseUrl}}/users?ageNin=20,25
+
+### Query with $regex operator
+GET {{baseUrl}}/users?nameRegex=^[Ss]a
+
+### Query with $exists operator
+GET {{baseUrl}}/users?hasPhone=true
+
+### Combined operators
+GET {{baseUrl}}/users?ageIn=20,30&nameRegex=^[Aa]
+
+#############################
+# Task 3: Projection Presets
+#############################
+
+### Basic projection
+GET {{baseUrl}}/users?fields=basic
+
+### Admin projection
+GET {{baseUrl}}/users?fields=admin
+
+### Custom projection
+GET {{baseUrl}}/users?fields=custom:name,email,age
+
+### Invalid field - Should fail with 400
+GET {{baseUrl}}/users?fields=custom:password,secret
+
+#############################
+# Task 4: Pagination
+#############################
+
+### Page 1 with 5 items
+GET {{baseUrl}}/users?page=1&pageSize=5
+
+### Page 2 with 5 items
+GET {{baseUrl}}/users?page=2&pageSize=5
+
+### With sorting (descending age)
+GET {{baseUrl}}/users?page=1&pageSize=10&sort=-age
+
+### With sorting (ascending name)
+GET {{baseUrl}}/users?page=1&pageSize=10&sort=name
+
+#############################
+# Task 5: Soft-Delete & Restore
+#############################
+
+### Get all users first (to get an ID)
+GET {{baseUrl}}/users
+
+### Soft Delete User (replace {userId} with actual ID)
+# @name deleteUser
+DELETE {{baseUrl}}/users/67908b8f123456789abcdef0
+Content-Type: {{contentType}}
+
+{
+  "deletedBy": "admin",
+  "deleteReason": "Test deletion for demo"
+}
+
+### List users (should not show deleted)
+GET {{baseUrl}}/users
+
+### List users including deleted
+GET {{baseUrl}}/users?includeDeleted=true
+
+### Restore deleted user
+POST {{baseUrl}}/users/67908b8f123456789abcdef0/restore
+
+#############################
+# Task 7: Cursor Pagination
+#############################
+
+### First page with cursor
+# @name cursorPage1
+GET {{baseUrl}}/users/cursor?limit=5
+
+### Second page with cursor (replace {cursor} with endCursor from previous response)
+GET {{baseUrl}}/users/cursor?limit=5&after=67908b8f123456789abcdef0
+
+#############################
+# Task 8: Text Search
+#############################
+
+### Search for "john"
+GET {{baseUrl}}/users/search?q=john&limit=10
+
+### Search for "sara"
+GET {{baseUrl}}/users/search?q=sara&limit=10
+
+### Search multiple terms
+GET {{baseUrl}}/users/search?q=alice bob&limit=20
+
+#############################
+# Task 9: Bulk Upsert
+#############################
+
+### Bulk Upsert - First time (creates new users)
+POST {{baseUrl}}/users/bulk-upsert
+Content-Type: {{contentType}}
+
+{
+  "users": [
+    {
+      "email": "bulk1@test.com",
+      "name": "Bulk User 1",
+      "age": 25
+    },
+    {
+      "email": "bulk2@test.com",
+      "name": "Bulk User 2",
+      "age": 30
+    },
+    {
+      "email": "bulk3@test.com",
+      "name": "Bulk User 3",
+      "age": 35
+    }
+  ]
+}
+
+### Bulk Upsert - Second time (updates existing)
+POST {{baseUrl}}/users/bulk-upsert
+Content-Type: {{contentType}}
+
+{
+  "users": [
+    {
+      "email": "bulk1@test.com",
+      "name": "Bulk User 1 Updated",
+      "age": 26
+    },
+    {
+      "email": "bulk2@test.com",
+      "name": "Bulk User 2 Updated",
+      "age": 31
+    }
+  ]
+}
+
+### Bulk Upsert with duplicates in same request
+POST {{baseUrl}}/users/bulk-upsert
+Content-Type: {{contentType}}
+
+{
+  "users": [
+    {
+      "email": "dup@test.com",
+      "name": "First",
+      "age": 20
+    },
+    {
+      "email": "DUP@TEST.COM",
+      "name": "Second (will be deduplicated)",
+      "age": 25
+    }
+  ]
+}
+
+#############################
+# Task 10: Stats Aggregation
+#############################
+
+### Get comprehensive stats
+GET {{baseUrl}}/users/stats
+
+#############################
+# Additional CRUD Operations
+#############################
+
+### Get user by ID (replace with actual ID)
+GET {{baseUrl}}/users/67908b8f123456789abcdef0
+
+### Update user (replace with actual ID)
+PATCH {{baseUrl}}/users/67908b8f123456789abcdef0
+Content-Type: {{contentType}}
+
+{
+  "name": "Updated Name",
+  "age": 31
+}
+
+### Update email (case-insensitive check applies)
+PATCH {{baseUrl}}/users/67908b8f123456789abcdef0
+Content-Type: {{contentType}}
+
+{
+  "email": "newemail@example.com"
+}
+
+### Hard delete (for testing - replace with actual ID)
+DELETE {{baseUrl}}/users/67908b8f123456789abcdef0/hard
+
+#############################
+# Combined Advanced Queries
+#############################
+
+### List with all features
+GET {{baseUrl}}/users?page=1&pageSize=10&sort=-age&fields=admin&ageIn=20,25,30&nameRegex=^[A-Z]
+
+### List deleted users only
+GET {{baseUrl}}/users?includeDeleted=true&fields=admin
+
+#############################
+# Error Cases (Testing Validation)
+#############################
+
+### Missing required fields
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "age": 30
+}
+
+### Invalid email format
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Test",
+  "email": "invalid-email"
+}
+
+### Invalid age (negative)
+POST {{baseUrl}}/users
+Content-Type: {{contentType}}
+
+{
+  "name": "Test",
+  "email": "test@example.com",
+  "age": -5
+}
+
+### Invalid ObjectId
+GET {{baseUrl}}/users/invalid-id-format
+
+### Invalid query parameter
+GET {{baseUrl}}/users?ageIn=abc,def
+
+#############################
+# Performance Testing
+#############################
+
+### Create 20 users for performance test
+POST {{baseUrl}}/users/bulk-upsert
+Content-Type: {{contentType}}
+
+{
+  "users": [
+    {"email": "perf1@test.com", "name": "Performance User 1", "age": 20},
+    {"email": "perf2@test.com", "name": "Performance User 2", "age": 21},
+    {"email": "perf3@test.com", "name": "Performance User 3", "age": 22},
+    {"email": "perf4@test.com", "name": "Performance User 4", "age": 23},
+    {"email": "perf5@test.com", "name": "Performance User 5", "age": 24},
+    {"email": "perf6@test.com", "name": "Performance User 6", "age": 25},
+    {"email": "perf7@test.com", "name": "Performance User 7", "age": 26},
+    {"email": "perf8@test.com", "name": "Performance User 8", "age": 27},
+    {"email": "perf9@test.com", "name": "Performance User 9", "age": 28},
+    {"email": "perf10@test.com", "name": "Performance User 10", "age": 29},
+    {"email": "perf11@test.com", "name": "Performance User 11", "age": 30},
+    {"email": "perf12@test.com", "name": "Performance User 12", "age": 31},
+    {"email": "perf13@test.com", "name": "Performance User 13", "age": 32},
+    {"email": "perf14@test.com", "name": "Performance User 14", "age": 33},
+    {"email": "perf15@test.com", "name": "Performance User 15", "age": 34},
+    {"email": "perf16@test.com", "name": "Performance User 16", "age": 35},
+    {"email": "perf17@test.com", "name": "Performance User 17", "age": 36},
+    {"email": "perf18@test.com", "name": "Performance User 18", "age": 37},
+    {"email": "perf19@test.com", "name": "Performance User 19", "age": 38},
+    {"email": "perf20@test.com", "name": "Performance User 20", "age": 39}
+  ]
+}
+
+### Test pagination performance
+GET {{baseUrl}}/users?page=1&pageSize=20&sort=-createdAt
+
+### Test cursor pagination performance
+GET {{baseUrl}}/users/cursor?limit=20
+
+### Test aggregation performance
+GET {{baseUrl}}/users/stats
